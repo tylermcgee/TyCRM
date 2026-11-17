@@ -29,6 +29,13 @@
   .line-clamp-2 { display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden; }
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  @keyframes login-progress {
+    0%   { width: 0%; }
+    40%  { width: 70%; }
+    80%  { width: 88%; }
+    100% { width: 95%; }
+  }
+  .animate-login-progress { animation: login-progress 4s cubic-bezier(0.1, 0.4, 0.2, 1) forwards; }
 </style>
 </head>
 <body class="bg-gray-50 text-gray-900 antialiased" x-data="app()" x-init="init()" x-cloak>
@@ -55,7 +62,13 @@
           @keydown.enter="doLogin()" />
       </div>
       <div x-show="loginError" class="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3" x-text="loginError"></div>
-      <button @click="doLogin()" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-semibold py-2.5 rounded-lg transition-colors" x-text="t('login_button')"></button>
+      <div class="relative w-full h-10 rounded-lg overflow-hidden">
+        <button @click="doLogin()" :disabled="loginLoading" x-show="!loginLoading" class="absolute inset-0 w-full bg-brand-600 hover:bg-brand-700 text-white font-semibold rounded-lg transition-colors" x-text="t('login_button')"></button>
+        <div x-show="loginLoading" class="absolute inset-0 bg-gray-100 rounded-lg overflow-hidden">
+          <div class="h-full bg-brand-500 rounded-lg animate-login-progress"></div>
+          <span class="absolute inset-0 flex items-center justify-center text-sm font-medium text-brand-700">Signing in…</span>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -3746,6 +3759,7 @@ function app() {
     modal: null,
     loginForm: { email:'', password:'' },
     loginError: '',
+    loginLoading: false,
     globalSearch: '',
     showGlobalDropdown: false,
     showMobileMore: false,
@@ -4553,11 +4567,13 @@ function app() {
 
     async doLogin() {
       this.loginError = '';
+      this.loginLoading = true;
       const { error } = await _supa.auth.signInWithPassword({ email: this.loginForm.email, password: this.loginForm.password });
-      if (error) { this.loginError = 'Invalid email or password'; return; }
+      if (error) { this.loginError = 'Invalid email or password'; this.loginLoading = false; return; }
       const { data: { session } } = await _supa.auth.getSession();
       await this._loadProfile(session.user);
       await this._loadAllData();
+      this.loginLoading = false;
       this.view = 'dashboard';
     },
     async doLogout() { await _supa.auth.signOut(); this.currentUser = null; this.view = 'login'; this.loginForm = { email: '', password: '' }; },
